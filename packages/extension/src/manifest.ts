@@ -2,6 +2,8 @@ import { defineManifest, type ManifestV3Export } from '@crxjs/vite-plugin';
 
 import pkg from '../package.json' with { type: 'json' };
 
+import { OPEN_OVERLAY_COMMAND } from './background/overlay-command';
+
 export type Target = 'chrome' | 'firefox';
 
 const COMMON = {
@@ -27,6 +29,14 @@ const COMMON = {
   permissions: ['activeTab', 'storage', 'scripting', 'downloads', 'tabs', 'debugger'] as string[],
   optional_permissions: ['cookies', 'management', 'history'] as string[],
   optional_host_permissions: ['<all_urls>'] as string[],
+  // Issue 215: a shortcut that opens the overlay. `commands` needs no permission, and pressing the keys
+  // grants `activeTab` like a toolbar click. Users rebind it in the browser's shortcut settings.
+  commands: {
+    [OPEN_OVERLAY_COMMAND]: {
+      suggested_key: { default: 'Alt+Shift+B' },
+      description: 'Open the BugCase overlay',
+    },
+  },
   icons: {
     '16': 'public/icons/icon-16.png',
     '32': 'public/icons/icon-32.png',

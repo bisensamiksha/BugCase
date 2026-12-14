@@ -111,6 +111,60 @@ describe('createOverlayController', () => {
     });
   });
 
+  describe('one tab at a time (issue 215)', () => {
+    // The mount-only flag is one shared window value that the first overlay.js to run deletes. If two
+    // injects on a tab interleave (flag, flag, overlay, overlay), the second overlay.js sees no flag,
+    // toggles, and the close wipes the tab's draft. Two quick shortcut presses, or a press during a
+    // navigation re-mount, start two injects at once, so each tab's steps must run one after another.
+    function step(call: unknown[]): string {
+      const arg = call[0] as { target: { tabId: number }; files?: string[]; func?: unknown };
+      const what =
+        typeof arg.func === 'function'
+          ? 'flag'
+          : arg.files?.[0] === RECORDER_MAIN_SCRIPT
+            ? 'recorder'
+            : 'overlay';
+      return `${String(arg.target.tabId)}:${what}`;
+    }
+
+    it('runs two re-mounts on one tab one after the other', async () => {
+      const overlay = createOverlayController();
+      await Promise.all([overlay.reinject(7), overlay.reinject(7)]);
+      expect(executeScript.mock.calls.map(step)).toEqual([
+        '7:recorder',
+        '7:flag',
+        '7:overlay',
+        '7:recorder',
+        '7:flag',
+        '7:overlay',
+      ]);
+    });
+
+    it('does not let a toggle inject run between a re-mount flag and its overlay', async () => {
+      const overlay = createOverlayController();
+      await Promise.all([overlay.reinject(7), overlay.inject(7)]);
+      expect(executeScript.mock.calls.map(step)).toEqual([
+        '7:recorder',
+        '7:flag',
+        '7:overlay',
+        '7:recorder',
+        '7:overlay',
+      ]);
+    });
+
+    it('runs the next inject on a tab after an earlier one fails', async () => {
+      executeScript.mockImplementation((arg: { func?: unknown }) =>
+        typeof arg.func === 'function'
+          ? Promise.reject(new Error('Cannot access a chrome:// URL'))
+          : Promise.resolve([{ result: undefined }]),
+      );
+      const overlay = createOverlayController();
+      const [first, second] = await Promise.all([overlay.reinject(7), overlay.inject(7)]);
+      expect(first.ok).toBe(false);
+      expect(second).toEqual({ ok: true });
+    });
+  });
+
   describe('injectActiveTab', () => {
     it('resolves the active tab in the current window and injects only there', async () => {
       query.mockResolvedValue([{ id: 42 }]);

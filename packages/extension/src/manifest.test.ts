@@ -15,6 +15,44 @@ describe('buildManifest options_ui', () => {
   });
 });
 
+describe('buildManifest commands', () => {
+  // Issue 215: a keyboard shortcut opens the overlay. Same entry in both builds (Chrome/Firefox parity).
+  it.each(['chrome', 'firefox'] as const)('declares the open-overlay shortcut for %s', (target) => {
+    const manifest = buildManifest(target) as { commands?: Record<string, unknown> };
+    expect(manifest.commands).toEqual({
+      'open-overlay': {
+        suggested_key: { default: 'Alt+Shift+B' },
+        description: 'Open the BugCase overlay',
+      },
+    });
+  });
+});
+
+describe('buildManifest permissions', () => {
+  // Issue 215: a `commands` shortcut needs no permission and grants `activeTab` like a toolbar click, so
+  // adding it must not change any permission list (CONTRIBUTING: do not broaden permissions).
+  it.each(['chrome', 'firefox'] as const)(
+    'keeps the permission lists unchanged for %s',
+    (target) => {
+      const manifest = buildManifest(target) as {
+        permissions?: string[];
+        optional_permissions?: string[];
+        optional_host_permissions?: string[];
+      };
+      expect(manifest.permissions).toEqual([
+        'activeTab',
+        'storage',
+        'scripting',
+        'downloads',
+        'tabs',
+        'debugger',
+      ]);
+      expect(manifest.optional_permissions).toEqual(['cookies', 'management', 'history']);
+      expect(manifest.optional_host_permissions).toEqual(['<all_urls>']);
+    },
+  );
+});
+
 describe('buildManifest homepage_url', () => {
   it.each(['chrome', 'firefox'] as const)('links the canonical site for %s', (target) => {
     const manifest = buildManifest(target) as { homepage_url?: string };
