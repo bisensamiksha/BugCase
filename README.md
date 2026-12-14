@@ -165,6 +165,8 @@ pnpm build:firefox    # → packages/extension/dist-firefox
   Add-on**, and select `packages/extension/dist-firefox/manifest.json`.
 
 Then click the BugCase toolbar icon on any page to start a capture.
+Or press Alt+Shift+B (Option+Shift+B on a Mac) to open the overlay. To change the key, go to
+`chrome://extensions/shortcuts` in Chrome, or Manage Extension Shortcuts on the Firefox add-ons page.
 
 ### Run the dashboard
 
