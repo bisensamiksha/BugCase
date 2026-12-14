@@ -69,6 +69,31 @@ function toReason(error: unknown): string {
 
 export function createOverlayController(): OverlayController {
   /**
+   * The last overlay inject started on each tab (issue 215). `reinject` sets the one-shot mount-only
+   * flag and loads overlay.js in two separate calls, and the first overlay.js to run deletes the flag.
+   * Two injects on one tab that interleave (flag, flag, overlay, overlay) leave the second overlay.js
+   * without a flag, so it toggles the overlay off and the close wipes the tab's draft. A keyboard
+   * shortcut pressed twice, or during a navigation re-mount, starts two injects at once, so each tab
+   * runs its overlay injects one after another. Different tabs do not wait for each other.
+   */
+  const lastInject = new Map<number, Promise<unknown>>();
+
+  function oneAtATime<T>(tabId: number, run: () => Promise<T>): Promise<T> {
+    const result = (lastInject.get(tabId) ?? Promise.resolve()).then(run);
+    const settled = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    lastInject.set(tabId, settled);
+    void settled.then(() => {
+      if (lastInject.get(tabId) === settled) {
+        lastInject.delete(tabId);
+      }
+    });
+    return result;
+  }
+
+  /**
    * Best-effort: ensure the MAIN-world recorder is present on the tab. Never throws — the overlay and
    * the rest of capture still work without it (e.g. on a restricted page that rejects MAIN injection).
    */
@@ -88,16 +113,18 @@ export function createOverlayController(): OverlayController {
     if (!isValidTabId(tabId)) {
       return { ok: false, reason: `invalid tab id: ${String(tabId)}` };
     }
-    await ensureRecorder(tabId);
-    try {
-      await browser.scripting.executeScript({
-        target: { tabId },
-        files: [OVERLAY_CONTENT_SCRIPT],
-      });
-      return { ok: true };
-    } catch (error) {
-      return { ok: false, reason: toReason(error) };
-    }
+    return oneAtATime(tabId, async () => {
+      await ensureRecorder(tabId);
+      try {
+        await browser.scripting.executeScript({
+          target: { tabId },
+          files: [OVERLAY_CONTENT_SCRIPT],
+        });
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, reason: toReason(error) };
+      }
+    });
   }
 
   async function injectActiveTab(): Promise<OverlayInjectResult> {
@@ -112,14 +139,19 @@ export function createOverlayController(): OverlayController {
     if (!isValidTabId(tabId)) {
       return { ok: false, reason: `invalid tab id: ${String(tabId)}` };
     }
-    await ensureRecorder(tabId);
-    try {
-      await browser.scripting.executeScript({ target: { tabId }, func: setOverlayMountOnlyFlag });
-      await browser.scripting.executeScript({ target: { tabId }, files: [OVERLAY_CONTENT_SCRIPT] });
-      return { ok: true };
-    } catch (error) {
-      return { ok: false, reason: toReason(error) };
-    }
+    return oneAtATime(tabId, async () => {
+      await ensureRecorder(tabId);
+      try {
+        await browser.scripting.executeScript({ target: { tabId }, func: setOverlayMountOnlyFlag });
+        await browser.scripting.executeScript({
+          target: { tabId },
+          files: [OVERLAY_CONTENT_SCRIPT],
+        });
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, reason: toReason(error) };
+      }
+    });
   }
 
   async function injectAnnotation(tabId: number): Promise<OverlayInjectResult> {
