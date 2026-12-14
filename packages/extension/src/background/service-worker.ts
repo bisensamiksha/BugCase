@@ -59,6 +59,7 @@ import {
   type GetPassiveErrorCountResponse,
 } from './messages';
 import { handleOriginAllowlist, isOriginAllowlistRequest } from './origin-allowlist-handler';
+import { createOverlayCommandHandler } from './overlay-command';
 import { createOverlayController } from './overlay-controller';
 import { handleOverlayDraftRequest, isOverlayDraftRequest } from './overlay-draft-handler';
 import { createOverlayNavigationHandler } from './overlay-navigation';
@@ -98,6 +99,18 @@ const onOverlayNavigation = createOverlayNavigationHandler({
   isOverlayOpen: (tabId) => isOverlayOpen(tabId),
   isRecording: async (tabId) => (await getRecordingSession(tabId))?.status === 'recording',
   reinject: (tabId) => overlay.reinject(tabId),
+});
+
+// Keyboard shortcut (#215): open the overlay on the tab the browser names, or the active tab. Open
+// only, through the mount-not-toggle `reinject`: a toggle-close would wipe the tab's draft, and a key
+// press is easy to hit by accident. The shortcut grants `activeTab` like a toolbar click.
+const onOverlayCommand = createOverlayCommandHandler({
+  open: (tabId) => overlay.reinject(tabId),
+  activeTabId: async () => (await browser.tabs.query({ active: true, currentWindow: true }))[0]?.id,
+});
+
+browser.commands.onCommand.addListener((command, tab) => {
+  void onOverlayCommand(command, tab);
 });
 
 browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
