@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createOverlayCommandHandler, OPEN_OVERLAY_COMMAND } from './overlay-command';
 
-/** Handler wired to an active tab 9 and an `open` that succeeds, unless overridden (#215). */
+/** Handler wired to an active tab 9 and an `open` that succeeds, unless overridden (issue 215). */
 function makeHandler(
   overrides: {
     open?: (tabId: number) => Promise<unknown>;

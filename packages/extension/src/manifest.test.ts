@@ -16,7 +16,7 @@ describe('buildManifest options_ui', () => {
 });
 
 describe('buildManifest commands', () => {
-  // #215: a keyboard shortcut opens the overlay. Same entry in both builds (Chrome/Firefox parity).
+  // Issue 215: a keyboard shortcut opens the overlay. Same entry in both builds (Chrome/Firefox parity).
   it.each(['chrome', 'firefox'] as const)('declares the open-overlay shortcut for %s', (target) => {
     const manifest = buildManifest(target) as { commands?: Record<string, unknown> };
     expect(manifest.commands).toEqual({
@@ -29,7 +29,7 @@ describe('buildManifest commands', () => {
 });
 
 describe('buildManifest permissions', () => {
-  // #215: a `commands` shortcut needs no permission and grants `activeTab` like a toolbar click, so
+  // Issue 215: a `commands` shortcut needs no permission and grants `activeTab` like a toolbar click, so
   // adding it must not change any permission list (CONTRIBUTING: do not broaden permissions).
   it.each(['chrome', 'firefox'] as const)(
     'keeps the permission lists unchanged for %s',

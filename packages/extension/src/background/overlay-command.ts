@@ -1,5 +1,5 @@
 /**
- * Keyboard shortcut that opens the overlay (#215).
+ * Keyboard shortcut that opens the overlay (issue 215).
  *
  * The manifest declares the shortcut under this command name (see manifest.ts), and the browser
  * sends it to `commands.onCommand` when the user presses the keys. This module imports nothing at
@@ -35,7 +35,7 @@ export function createOverlayCommandHandler(deps: OverlayCommandDeps): OverlayCo
       }
       await deps.open(tabId);
     } catch {
-      // Restricted pages (chrome://, about:) and closed tabs fail quietly (#215).
+      // Restricted pages (chrome://, about:) and closed tabs fail quietly (issue 215).
     }
   };
 }

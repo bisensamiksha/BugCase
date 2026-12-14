@@ -101,7 +101,7 @@ const onOverlayNavigation = createOverlayNavigationHandler({
   reinject: (tabId) => overlay.reinject(tabId),
 });
 
-// Keyboard shortcut (#215): open the overlay on the tab the browser names, or the active tab. Open
+// Keyboard shortcut (issue 215): open the overlay on the tab the browser names, or the active tab. Open
 // only, through the mount-not-toggle `reinject`: a toggle-close would wipe the tab's draft, and a key
 // press is easy to hit by accident. The shortcut grants `activeTab` like a toolbar click.
 const onOverlayCommand = createOverlayCommandHandler({

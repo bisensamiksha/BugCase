@@ -29,7 +29,7 @@ const COMMON = {
   permissions: ['activeTab', 'storage', 'scripting', 'downloads', 'tabs', 'debugger'] as string[],
   optional_permissions: ['cookies', 'management', 'history'] as string[],
   optional_host_permissions: ['<all_urls>'] as string[],
-  // #215: a shortcut that opens the overlay. `commands` needs no permission, and pressing the keys
+  // Issue 215: a shortcut that opens the overlay. `commands` needs no permission, and pressing the keys
   // grants `activeTab` like a toolbar click. Users rebind it in the browser's shortcut settings.
   commands: {
     [OPEN_OVERLAY_COMMAND]: {
